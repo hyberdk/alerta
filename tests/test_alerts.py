@@ -322,6 +322,23 @@ class AlertsTestCase(unittest.TestCase):
         response = self.client.delete('/alert/' + alert_id)
         self.assertEqual(response.status_code, 200)
 
+    def test_bulk_status_preserves_zero_timeout(self):
+        response = self.client.post('/alert', json=self.warn_alert)
+        self.assertEqual(response.status_code, 201)
+        alert_id = response.get_json()['id']
+
+        response = self.client.put('/_bulk/alerts/status',
+                                   query_string={'q': f'resource:{self.resource}'},
+                                   json={'status': 'ack', 'timeout': 0})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()['updated'], [alert_id])
+
+        response = self.client.get('/alert/' + alert_id)
+        self.assertEqual(response.status_code, 200)
+        alert = response.get_json()['alert']
+        self.assertEqual(alert['status'], 'ack')
+        self.assertEqual(alert['timeout'], 0)
+
     def test_closed_alerts(self):
 
         # create normal alert (status=closed)

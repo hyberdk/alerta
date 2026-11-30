@@ -429,7 +429,8 @@ class Alert:
     def set_status(self, status: str, text: str = '', timeout: int = None) -> 'Alert':
         now = datetime.utcnow()
 
-        timeout = timeout or current_app.config['ALERT_TIMEOUT']
+        if timeout is None:
+            timeout = current_app.config['ALERT_TIMEOUT']
         history = History(
             id=self.id,
             event=self.event,
